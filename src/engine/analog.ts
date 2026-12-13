@@ -163,6 +163,66 @@ export class AnalogSolver implements Stamper {
     return true;
   }
 
+  /**
+   * Work out, for every element, the current flowing into each of its pins.
+   * Re-runs every stamp against a recorder that evaluates I = A·x − b for that element only.
+   * Must be called after solve() and before commit().
+   */
+  recordTerminalCurrents() {
+    const x = this.x;
+    const nNodes = this.nNodes;
+    let acc = new Map<number, number>();
+    const add = (node: number, i: number) => acc.set(node, (acc.get(node) ?? 0) + i);
+    const v = (n: number) => (n < 0 ? 0 : x[n]);
+    const rec: Stamper = {
+      v,
+      branch: (k) => x[nNodes + k],
+      conductance: (a, b, g) => {
+        const i = g * (v(a) - v(b));
+        add(a, i);
+        add(b, -i);
+      },
+      current: (from, to, i) => {
+        add(from, i);
+        add(to, -i);
+      },
+      voltageSource: (pos, neg, k) => {
+        const i = x[nNodes + k];
+        add(pos, i);
+        add(neg, -i);
+      },
+      nonlinear: (terminals, controls, i0, g, v0) => {
+        for (let t = 0; t < terminals.length; t++) {
+          let i = i0[t];
+          for (let k = 0; k < controls.length; k++) {
+            const [p, n] = controls[k];
+            i += g[t][k] * (v(p) - v(n) - v0[k]);
+          }
+          add(terminals[t], i);
+        }
+      },
+      markLimited: () => {},
+      time: this.time,
+      dt: this.dt,
+    };
+    for (const it of this.items) {
+      acc = new Map();
+      it.model.stamp(rec, it.el);
+      const pinI: Record<string, number> = {};
+      const used = new Set<number>();
+      for (const pin in it.el.n) {
+        const node = it.el.n[pin];
+        if (used.has(node)) {
+          pinI[pin] = 0; // two pins of one part on the same net: give it all to the first
+          continue;
+        }
+        used.add(node);
+        pinI[pin] = acc.get(node) ?? 0;
+      }
+      it.el.pinI = pinI;
+    }
+  }
+
   commit() {
     for (const it of this.items) it.model.commit?.(this, it.el);
     this.xAcc.set(this.x);

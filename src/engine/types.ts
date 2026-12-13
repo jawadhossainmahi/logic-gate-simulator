@@ -99,6 +99,8 @@ export interface AnalogEl {
   vs: number[];
   props: Props;
   state: any;
+  /** current flowing from the net INTO the element at each pin (filled on demand) */
+  pinI?: Record<string, number>;
 }
 
 export interface AnalogModel {
