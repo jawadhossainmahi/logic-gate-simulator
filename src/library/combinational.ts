@@ -55,7 +55,7 @@ export const combinational: ComponentDef[] = [
     propSchema: [bitsField()],
     inputs: (p) => [...range(bits(p), 'a'), ...range(bits(p), 'b'), 'cin'],
     outputs: (p) => [...range(bits(p), 's'), 'cout'],
-    width: 100,
+    width: 120,
     labels: { cin: 'Cin', cout: 'Cout', ...labelsFor('a', 8, 'A'), ...labelsFor('b', 8, 'B'), ...labelsFor('s', 8, 'S') },
     evaluate: (ctx) => {
       const n = bits(ctx.props);
@@ -79,7 +79,7 @@ export const combinational: ComponentDef[] = [
     propSchema: [bitsField()],
     inputs: (p) => [...range(bits(p), 'a'), ...range(bits(p), 'b')],
     outputs: () => ['gt', 'eq', 'lt'],
-    width: 100,
+    width: 120,
     labels: { gt: 'A>B', eq: 'A=B', lt: 'A<B', ...labelsFor('a', 8, 'A'), ...labelsFor('b', 8, 'B') },
     evaluate: (ctx) => {
       const n = bits(ctx.props);
@@ -101,6 +101,7 @@ export const combinational: ComponentDef[] = [
     inputs: (p) => range(1 << bits(p, 1, 3, 1), 'd'),
     outputs: () => ['y'],
     bottom: (p) => range(bits(p, 1, 3, 1), 's'),
+    width: 120,
     labels: { y: 'Y', ...labelsFor('d', 8, 'D'), ...labelsFor('s', 3, 'S') },
     evaluate: (ctx) => {
       const n = bits(ctx.props, 1, 3, 1);
@@ -122,7 +123,7 @@ export const combinational: ComponentDef[] = [
     inputs: () => ['d'],
     outputs: (p) => range(1 << bits(p, 1, 3, 1), 'y'),
     bottom: (p) => range(bits(p, 1, 3, 1), 's'),
-    width: 100,
+    width: 120,
     labels: { d: 'D', ...labelsFor('y', 8, 'Y'), ...labelsFor('s', 3, 'S') },
     evaluate: (ctx) => {
       const n = bits(ctx.props, 1, 3, 1);
@@ -218,7 +219,7 @@ export const combinational: ComponentDef[] = [
     keywords: 'bcd seven segment decoder driver 7447 hex',
     inputs: () => ['d0', 'd1', 'd2', 'd3'],
     outputs: () => ['a', 'b', 'c', 'd', 'e', 'f', 'g'],
-    width: 100,
+    width: 120,
     labels: { d0: 'D0', d1: 'D1', d2: 'D2', d3: 'D3' },
     evaluate: (ctx) => {
       const segs = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];

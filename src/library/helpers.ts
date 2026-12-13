@@ -82,17 +82,20 @@ export function chipLayout(spec: Pick<ChipSpec, 'inputs' | 'outputs' | 'top' | '
   const top = spec.top?.(p) ?? [];
   const bottom = spec.bottom?.(p) ?? [];
   const rows = Math.max(ins.length, outs.length, 2);
-  const h = (rows + 1) * G;
-  const w = Math.max(spec.width ?? 80, (Math.max(top.length, bottom.length) + 1) * G);
-  return { ins, outs, top, bottom, rows, w, h };
+  // extra room above/below for the labels of top/bottom pins
+  const padTop = top.length ? G : 0;
+  const padBottom = bottom.length ? G : 0;
+  const h = (rows + 1) * G + padTop + padBottom;
+  const w = Math.max(spec.width ?? 100, (Math.max(top.length, bottom.length) + 1) * G);
+  return { ins, outs, top, bottom, rows, w, h, padTop };
 }
 
 export function chip(spec: ChipSpec): ComponentDef {
   const pins = (p: Props): PinDef[] => {
-    const { ins, outs, top, bottom, rows, w, h } = chipLayout(spec, p);
+    const { ins, outs, top, bottom, rows, w, h, padTop } = chipLayout(spec, p);
     const lbl = (id: string) => spec.labels?.[id] ?? id;
-    const offIn = ((rows - ins.length) * G) / 2;
-    const offOut = ((rows - outs.length) * G) / 2;
+    const offIn = padTop + ((rows - ins.length) * G) / 2;
+    const offOut = padTop + ((rows - outs.length) * G) / 2;
     const list: PinDef[] = [];
     ins.forEach((id, i) =>
       list.push({ id, label: lbl(id), x: 0, y: offIn + (i + 1) * G, side: 'left', kind: 'digital', dir: 'in', clock: spec.clocks?.includes(id) }),

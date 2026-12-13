@@ -57,7 +57,7 @@ export const sequential: ComponentDef[] = [
     outputs: (p) => [...range(bits(p, 2), 'q'), 'sout'],
     bottom: () => ['clk', 'load', 'clr'],
     clocks: ['clk'],
-    width: 100,
+    width: 120,
     labels: { ...ctl, ...labelsFor('d', 8, 'D'), ...labelsFor('q', 8, 'Q') },
     initState: () => ({ q: [] as Logic[] }),
     evaluate: (ctx) => {
@@ -156,7 +156,7 @@ export const sequential: ComponentDef[] = [
     outputs: (p) => range(intProp(p, 'dataBits', 1, 8, 4), 'q'),
     bottom: () => ['we', 'clk'],
     clocks: ['clk'],
-    width: 100,
+    width: 120,
     labels: { ...ctl, ...labelsFor('a', 8, 'A'), ...labelsFor('d', 8, 'D'), ...labelsFor('q', 8, 'Q') },
     initState: () => ({ mem: {} as Record<number, number> }),
     evaluate: (ctx) => {
