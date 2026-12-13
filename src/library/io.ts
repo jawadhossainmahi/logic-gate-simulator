@@ -64,7 +64,7 @@ const clock: ComponentDef = {
     return false;
   },
   evaluate: (ctx) => ({ out: ctx.state.v ? 1 : 0 }),
-  display: (ctx) => ({ v: ctx.state.v }),
+  display: (ctx) => ({ level: ctx.state.v }),
 };
 
 const constant: ComponentDef = {
@@ -154,7 +154,7 @@ const probe: ComponentDef = {
   size: () => ({ w: 40, h: 40 }),
   pins: () => [inPin(0, 20)],
   symbol: 'probe',
-  display: (ctx) => ({ v: ctx.get('in') }),
+  display: (ctx) => ({ level: ctx.get('in') }),
 };
 
 const rgb: ComponentDef = {
