@@ -11,13 +11,19 @@ export type ToWorker =
   | { type: 'reset' };
 
 export type FromWorker =
-  | { type: 'netmap'; edgeNet: Record<string, number>; pinNets: Record<string, Record<string, number>> }
+  | {
+      type: 'netmap';
+      edgeNet: Record<string, number>;
+      pinNets: Record<string, Record<string, number>>;
+      edgeIndex: Record<string, number>;
+    }
   | {
       type: 'snap';
       time: number;
       netLogic: Uint8Array;
       netVolt: Float64Array;
       display: Record<string, any>;
+      edgeCurrent: Float64Array;
       error: string | null;
       warning: string | null;
       rate: number;
@@ -34,12 +40,12 @@ let lastPost = 0;
 const post = (msg: FromWorker, transfer: Transferable[] = []) => (self as unknown as Worker).postMessage(msg, transfer);
 
 function postNetmap() {
-  post({ type: 'netmap', edgeNet: engine.nl.edgeNet, pinNets: engine.nl.pinNets });
+  post({ type: 'netmap', edgeNet: engine.nl.edgeNet, pinNets: engine.nl.pinNets, edgeIndex: engine.edgeIndex });
 }
 
 function postSnap() {
   const s = engine.snapshot();
-  post({ type: 'snap', ...s, rate }, [s.netLogic.buffer, s.netVolt.buffer]);
+  post({ type: 'snap', ...s, rate }, [s.netLogic.buffer, s.netVolt.buffer, s.edgeCurrent.buffer]);
   lastPost = performance.now();
 }
 
