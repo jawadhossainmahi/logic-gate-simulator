@@ -1,0 +1,158 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg: #f1f5f9;
+  --panel: #ffffff;
+  --card: #f1f5f9;
+  --input: #f8fafc;
+  --border: #e2e8f0;
+  --text: #0f172a;
+  --sym: #1e293b;
+  --sym-body: #ffffff;
+  --sym-muted: #64748b;
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #0b1120;
+  --panel: #0f172a;
+  --card: #1e293b;
+  --input: #020617;
+  --border: #1e293b;
+  --text: #e2e8f0;
+  --sym: #cbd5e1;
+  --sym-body: #111827;
+  --sym-muted: #64748b;
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+/* ---------- buttons ---------- */
+.tb {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 0.375rem;
+  padding: 0.375rem 0.5rem;
+  transition: background 0.12s;
+}
+.tb:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+.tb:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 0.375rem;
+  border: 1px solid var(--border);
+  background: var(--card);
+  padding: 0.3rem 0.6rem;
+  font-size: 0.8rem;
+}
+.btn:hover {
+  border-color: #0ea5e9;
+}
+.btn-primary {
+  background: #0284c7;
+  border-color: #0284c7;
+  color: white;
+}
+.btn-danger:hover {
+  border-color: #ef4444;
+  color: #f87171;
+}
+
+/* ---------- canvas ---------- */
+.react-flow__node-part {
+  background: transparent;
+  border: none;
+  padding: 0;
+  border-radius: 4px;
+}
+.part-selected {
+  outline: 2px dashed #38bdf8;
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+.react-flow .pin-handle {
+  width: 9px;
+  height: 9px;
+  min-width: 0;
+  min-height: 0;
+  border: 1.5px solid var(--panel);
+  background: #64748b;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  opacity: 0.95;
+  transition:
+    width 0.1s,
+    height 0.1s;
+  z-index: 5;
+}
+.react-flow .pin-handle:hover,
+.react-flow .pin-handle.connectingto {
+  width: 14px;
+  height: 14px;
+  border-color: #38bdf8;
+}
+.react-flow .pin-handle.connectingfrom {
+  border-color: #38bdf8;
+}
+.react-flow__edge.selected .react-flow__edge-path {
+  filter: none;
+}
+.react-flow__controls button {
+  background: var(--panel);
+  border-color: var(--border);
+  color: var(--text);
+  fill: var(--text);
+}
+.react-flow__minimap {
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+/* ---------- current flow animation (conventional current, + to −) ---------- */
+:root {
+  --current-dot: #b45309;
+}
+.dark {
+  --current-dot: #fef3c7;
+}
+.current-dots {
+  fill: none;
+  stroke: var(--current-dot);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: 0 18;
+  pointer-events: none;
+  animation-name: lgs-current;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+@keyframes lgs-current {
+  from {
+    stroke-dashoffset: 18;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .current-dots {
+    animation: none;
+  }
+}
