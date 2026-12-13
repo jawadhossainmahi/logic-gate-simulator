@@ -1,28 +1,14 @@
 import { Handle, Position, useUpdateNodeInternals, type NodeProps } from '@xyflow/react';
 import { memo, useCallback, useEffect } from 'react';
-import type { PinDef, Props, Side } from '../engine/types';
+import { rotatePin } from '../engine/geometry';
+import type { Props, Side } from '../engine/types';
 import { getDef } from '../library';
 import { useCircuit, type PartNode as PartNodeT } from '../store/circuitStore';
 import { sim, useSim } from '../store/simStore';
 import { netColor } from './colors';
 import { PartSymbol } from './symbols';
 
-const ROT_SIDE: Side[] = ['left', 'top', 'right', 'bottom'];
 const SIDE_POS: Record<Side, Position> = { left: Position.Left, right: Position.Right, top: Position.Top, bottom: Position.Bottom };
-
-/** rotate a pin clockwise in 90° steps */
-export function rotatePin(pin: PinDef, w: number, h: number, rot: number) {
-  let { x, y, side } = pin;
-  let cw = w,
-    ch = h;
-  const steps = (((rot / 90) % 4) + 4) % 4;
-  for (let i = 0; i < steps; i++) {
-    [x, y] = [ch - y, x];
-    [cw, ch] = [ch, cw];
-    side = ROT_SIDE[(ROT_SIDE.indexOf(side) + 1) % 4];
-  }
-  return { x, y, side };
-}
 
 function PartNodeImpl({ id, data, selected }: NodeProps<PartNodeT>) {
   const def = getDef(data.ctype);
