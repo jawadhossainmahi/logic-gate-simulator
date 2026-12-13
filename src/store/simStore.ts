@@ -17,7 +17,12 @@ interface SimState {
   netVolt: Float64Array;
   edgeNet: Record<string, number>;
   pinNets: Record<string, Record<string, number>>;
+  edgeIndex: Record<string, number>;
+  edgeCurrent: Float64Array;
+  /** animate current flow on wires */
+  showCurrent: boolean;
   display: Record<string, any>;
+  setShowCurrent(v: boolean): void;
   setRunning(r: boolean): void;
   setSpeed(s: number): void;
   setMaxDt(dt: number): void;
@@ -37,7 +42,13 @@ export const useSim = create<SimState>()(
       netVolt: new Float64Array(0),
       edgeNet: {},
       pinNets: {},
+      edgeIndex: {},
+      edgeCurrent: new Float64Array(0),
+      showCurrent: true,
       display: {},
+      setShowCurrent(showCurrent) {
+        set({ showCurrent });
+      },
       setRunning(running) {
         set({ running });
         sendControl();
@@ -51,7 +62,7 @@ export const useSim = create<SimState>()(
         sendControl();
       },
     }),
-    { name: 'lgs-sim-v1', partialize: (s) => ({ speed: s.speed, maxDt: s.maxDt }) },
+    { name: 'lgs-sim-v1', partialize: (s) => ({ speed: s.speed, maxDt: s.maxDt, showCurrent: s.showCurrent }) },
   ),
 );
 
@@ -85,7 +96,7 @@ export const sim = {
 function onMessage(ev: MessageEvent<FromWorker>) {
   const m = ev.data;
   if (m.type === 'netmap') {
-    useSim.setState({ edgeNet: m.edgeNet, pinNets: m.pinNets });
+    useSim.setState({ edgeNet: m.edgeNet, pinNets: m.pinNets, edgeIndex: m.edgeIndex });
     return;
   }
   // keep object identity for unchanged displays => fewer re-renders
@@ -106,6 +117,7 @@ function onMessage(ev: MessageEvent<FromWorker>) {
     warning: m.warning,
     netLogic: m.netLogic,
     netVolt: m.netVolt,
+    edgeCurrent: m.edgeCurrent,
     display,
   });
 }
