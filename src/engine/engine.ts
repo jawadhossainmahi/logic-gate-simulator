@@ -1,4 +1,5 @@
-import { AnalogSolver, type AnalogItem } from './analog';
+import { AnalogSolver, DRIVER_R, type AnalogItem } from './analog';
+import { buildCurrentGraph, solveWireCurrents, type CurrentGraph } from './currents';
 import { buildNetlist, type FlatComp, type Netlist } from './netlist';
 import type { CircuitDoc, ComponentDef, DigitalCtx, DisplayCtx, Logic, Props } from './types';
 import { LX, LZ, VCC, V_THRESHOLD } from './types';
@@ -20,6 +21,8 @@ export interface EngineSnapshot {
   /** NaN for nets that are purely digital */
   netVolt: Float64Array;
   display: Record<string, any>;
+  /** current through each top-level wire (doc edge order), source -> target positive */
+  edgeCurrent: Float64Array;
   error: string | null;
   warning: string | null;
 }
@@ -50,6 +53,12 @@ export class Engine {
   private samplers: number[] = [];
   private byTopId = new Map<string, number>();
   private analogDirty = true;
+  private currentGraph: CurrentGraph | null = null;
+  private compItem = new Map<number, AnalogItem>();
+  private currentsWanted = true;
+  private driverI: number[] = [];
+  /** id -> index into snapshot.edgeCurrent */
+  edgeIndex: Record<string, number> = {};
   private maxFreq = 0;
   time = 0;
   oscillating = false;
@@ -131,15 +140,18 @@ export class Engine {
 
     // analog elements
     const items: AnalogItem[] = [];
+    this.compItem.clear();
     let nBranches = 0;
-    this.comps.forEach((c) => {
+    this.comps.forEach((c, ci) => {
       const model = c.def.analog;
       if (!model) return;
       const n: Record<string, number> = {};
       for (const p of c.fc.pins) if (p.kind === 'analog') n[p.id] = this.netNode[c.fc.pinNet[p.id]];
       const nb = model.branches?.(c.props) ?? 0;
       const vs = Array.from({ length: nb }, () => nBranches++);
-      items.push({ model, el: { n, vs, props: c.props, state: c.state } });
+      const item = { model, el: { n, vs, props: c.props, state: c.state } };
+      items.push(item);
+      this.compItem.set(ci, item);
     });
     this.driverList = [];
     for (let n = 0; n < nNets; n++) {
@@ -151,6 +163,10 @@ export class Engine {
     this.solver =
       nNodes + nBranches > 0 || items.length > 0 ? new AnalogSolver(nNodes, nBranches, items, driverNodes) : null;
     this.analogDirty = true;
+    this.driverI = new Array(driverNodes.length).fill(0);
+    this.currentGraph = this.solver ? buildCurrentGraph(doc, nl, this.getDef) : null;
+    this.edgeIndex = Object.fromEntries(doc.edges.map((e, i) => [e.id, i]));
+    this.currentsWanted = true;
 
     // settle once so the first frame shows a consistent state
     this.step(0);
@@ -258,7 +274,13 @@ export class Engine {
       this.analogDirty = false;
       if (!this.applyAnalog()) break;
     }
-    if (s && dt > 0) s.commit();
+    if (s && dt > 0) {
+      if (this.currentsWanted) {
+        this.recordCurrents();
+        this.currentsWanted = false;
+      }
+      s.commit();
+    }
     if (dt > 0)
       for (const si of this.samplers) {
         const c = this.comps[si];
@@ -266,6 +288,36 @@ export class Engine {
         c.def.sample!(c.ctx);
       }
   }
+
+  private recordCurrents() {
+    const s = this.solver!;
+    s.recordTerminalCurrents();
+    for (let d = 0; d < this.driverList.length; d++) {
+      const node = s.driverNodes[d];
+      const v = this.driverValues[d];
+      // current flowing from the net into the logic output
+      this.driverI[d] = v === 1 ? (s.v(node) - VCC) / DRIVER_R : v === 0 ? s.v(node) / DRIVER_R : 0;
+    }
+  }
+
+  /** current into a top-level pin; undefined if it cannot be known (sub-circuit pins) */
+  private pinCurrent = (key: string): number | undefined => {
+    const sep = key.lastIndexOf(':');
+    const nodeId = key.slice(0, sep);
+    const pin = key.slice(sep + 1);
+    const ci = this.byTopId.get(nodeId);
+    if (ci === undefined) return undefined; // sub-circuit instance
+    if (this.comps[ci].def.netRole === 'ground') return undefined; // return path of every grounded source
+    const item = this.compItem.get(ci);
+    if (item?.el.pinI && pin in item.el.pinI) return item.el.pinI[pin];
+    const c = this.comps[ci];
+    const oi = c.outPins.indexOf(pin);
+    if (oi >= 0) {
+      const d = this.driverList.findIndex(([dc, doi]) => dc === ci && doi === oi);
+      if (d >= 0) return this.driverI[d];
+    }
+    return 0;
+  };
 
   /** choose a step size for advancing `simSeconds` in roughly `minSteps` or more steps */
   chooseDt(simSeconds: number): number {
@@ -308,8 +360,13 @@ export class Engine {
       c.ctx.time = this.time;
       display[c.fc.id] = c.def.display(c.ctx);
     }
+    const edgeCurrent = this.currentGraph
+      ? solveWireCurrents(this.currentGraph, this.pinCurrent)
+      : new Float64Array(Object.keys(this.edgeIndex).length);
+    this.currentsWanted = true;
     return {
       time: this.time,
+      edgeCurrent,
       netLogic: this.netLogic.slice(),
       netVolt: this.netVolt.slice(),
       display,
